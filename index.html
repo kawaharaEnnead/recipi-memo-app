@@ -1,0 +1,270 @@
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font-sans);background:var(--color-background-tertiary)}
+.app{max-width:380px;margin:0 auto;min-height:500px}
+.header{background:var(--color-background-primary);padding:14px 16px 10px;border-bottom:0.5px solid var(--color-border-tertiary)}
+.header-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.app-title{font-size:17px;font-weight:500;color:var(--color-text-primary);display:flex;align-items:center;gap:6px}
+.add-btn{background:#1D9E75;color:#fff;border:none;border-radius:var(--border-radius-md);padding:6px 13px;font-size:13px;cursor:pointer;display:flex;align-items:center;gap:4px}
+.search-row{display:flex;align-items:center;gap:8px;background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:7px 12px;border:0.5px solid var(--color-border-tertiary)}
+.search-row input{border:none;background:transparent;font-size:14px;color:var(--color-text-primary);outline:none;flex:1}
+.search-row input::placeholder{color:var(--color-text-tertiary)}
+.tags-row{display:flex;gap:6px;padding:10px 16px;overflow-x:auto;background:var(--color-background-primary);border-bottom:0.5px solid var(--color-border-tertiary)}
+.tags-row::-webkit-scrollbar{display:none}
+.tag{padding:4px 12px;border-radius:99px;font-size:12px;cursor:pointer;white-space:nowrap;border:0.5px solid var(--color-border-secondary);color:var(--color-text-secondary);background:var(--color-background-primary)}
+.tag.active{background:#E1F5EE;color:#0F6E56;border-color:#5DCAA5}
+.recipes{padding:12px;display:flex;flex-direction:column;gap:10px}
+.card{background:var(--color-background-primary);border-radius:var(--border-radius-lg);border:0.5px solid var(--color-border-tertiary);padding:14px;cursor:pointer}
+.card-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:8px}
+.card-name{font-size:15px;font-weight:500;color:var(--color-text-primary);flex:1}
+.fav-btn{background:none;border:none;cursor:pointer;font-size:18px;padding:0;line-height:1;color:var(--color-text-tertiary)}
+.fav-btn.on{color:#D85A30}
+.card-tags{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px}
+.ctag{font-size:11px;padding:2px 8px;border-radius:99px;background:#E1F5EE;color:#0F6E56}
+.card-meta{font-size:12px;color:var(--color-text-tertiary);display:flex;gap:12px;align-items:center}
+.card-memo{font-size:12px;color:var(--color-text-secondary);margin-top:8px;padding-top:8px;border-top:0.5px solid var(--color-border-tertiary);line-height:1.5}
+.card-source{font-size:12px;color:#1D9E75;margin-top:5px;word-break:break-all}
+.empty{text-align:center;padding:50px 20px;color:var(--color-text-tertiary);font-size:14px}
+
+.modal-bg{display:none;position:absolute;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.45);z-index:10;justify-content:flex-end;flex-direction:column}
+.modal-bg.open{display:flex}
+.modal{background:var(--color-background-primary);border-radius:var(--border-radius-lg) var(--border-radius-lg) 0 0;padding:20px 16px;max-height:85vh;overflow-y:auto}
+.modal-title{font-size:16px;font-weight:500;margin-bottom:16px;color:var(--color-text-primary)}
+.modal label{font-size:12px;color:var(--color-text-secondary);display:block;margin-bottom:4px;margin-top:12px}
+.modal input,.modal textarea,.modal select{width:100%;font-size:14px}
+.modal textarea{height:80px;resize:none}
+.modal-actions{display:flex;gap:8px;margin-top:16px}
+.modal-actions button{flex:1;padding:10px}
+.btn-primary{background:#1D9E75;color:#fff;border:none;border-radius:var(--border-radius-md);font-size:14px;cursor:pointer}
+.ai-section{margin-top:4px;background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:12px;border:0.5px solid var(--color-border-tertiary)}
+.ai-section p{font-size:12px;color:var(--color-text-secondary);margin-bottom:8px;line-height:1.5}
+.ai-row{display:flex;gap:6px}
+.ai-row textarea{flex:1;height:60px;font-size:13px;resize:none}
+.ai-fetch-btn{background:#1D9E75;color:#fff;border:none;border-radius:var(--border-radius-md);padding:0 12px;font-size:13px;cursor:pointer;white-space:nowrap}
+.ai-status{font-size:12px;margin-top:6px;min-height:16px}
+.ai-status.loading{color:#1D9E75}
+.ai-status.error{color:var(--color-text-danger)}
+.wrapper{position:relative;overflow:hidden}
+</style>
+<h2 class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)">レシピメモアプリ</h2>
+<div class="wrapper">
+<div class="app">
+  <div class="header">
+    <div class="header-top">
+      <span class="app-title"><i class="ti ti-chef-hat" aria-hidden="true" style="color:#1D9E75;font-size:20px"></i>わたしのレシピ</span>
+      <button class="add-btn" onclick="openModal()"><i class="ti ti-plus" aria-hidden="true"></i>追加</button>
+    </div>
+    <div class="search-row">
+      <i class="ti ti-search" aria-hidden="true" style="color:var(--color-text-tertiary);font-size:16px"></i>
+      <input type="text" id="searchInput" placeholder="レシピを検索..." oninput="renderCards()">
+    </div>
+  </div>
+  <div class="tags-row" id="tagsRow"></div>
+  <div class="recipes" id="recipeList"></div>
+</div>
+
+<div class="modal-bg" id="modalBg">
+  <div class="modal">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+      <span class="modal-title" style="margin:0">レシピを追加</span>
+      <button onclick="closeModal()" style="background:none;border:none;cursor:pointer;color:var(--color-text-secondary);font-size:20px" aria-label="閉じる"><i class="ti ti-x"></i></button>
+    </div>
+
+    <div class="ai-section">
+      <p><i class="ti ti-sparkles" aria-hidden="true" style="color:#1D9E75;vertical-align:-2px;margin-right:4px"></i>URLかレシピのテキストを貼ると、Claudeが自動で読み取ってくれます</p>
+      <div class="ai-row">
+        <textarea id="aiInput" placeholder="クラシルのURL or レシピのテキストをここに貼り付け..."></textarea>
+        <button class="ai-fetch-btn" onclick="fetchWithAI()" id="aiFetchBtn">読み取り</button>
+      </div>
+      <div class="ai-status" id="aiStatus"></div>
+    </div>
+
+    <label>料理名</label>
+    <input type="text" id="f-name" placeholder="例：無限ピーマン">
+    <label>材料（改行区切り）</label>
+    <textarea id="f-ingredients" placeholder="例：&#10;ピーマン 4個&#10;ごま油 大さじ1&#10;塩昆布 20g"></textarea>
+    <label>手順（改行区切り）</label>
+    <textarea id="f-steps" placeholder="例：&#10;ピーマンを細切りにする&#10;フライパンで炒める"></textarea>
+    <label>カテゴリ</label>
+    <select id="f-cat">
+      <option value="和食">和食</option>
+      <option value="洋食">洋食</option>
+      <option value="中華">中華</option>
+      <option value="スイーツ">スイーツ</option>
+      <option value="その他">その他</option>
+    </select>
+    <label>調理時間</label>
+    <input type="text" id="f-time" placeholder="例：15分">
+    <label>メモ・アレンジ</label>
+    <textarea id="f-memo" placeholder="例：ごま油多めがおいしい。次はじゃこも追加したい。"></textarea>
+    <label>ソース（URLや「手入力」など）</label>
+    <input type="text" id="f-source" placeholder="例：https://www.kurashiru.com/...">
+
+    <div class="modal-actions">
+      <button onclick="closeModal()">キャンセル</button>
+      <button class="btn-primary" onclick="saveRecipe()">保存する</button>
+    </div>
+  </div>
+</div>
+</div>
+
+<script>
+let recipes = [];
+let activeTag = 'すべて';
+
+async function loadRecipes() {
+  try {
+    const r = await window.storage.get('recipes');
+    if (r) recipes = JSON.parse(r.value);
+  } catch(e) { recipes = []; }
+  renderTags();
+  renderCards();
+}
+
+async function saveToStorage() {
+  try { await window.storage.set('recipes', JSON.stringify(recipes)); } catch(e){}
+}
+
+function allTags() {
+  const cats = ['すべて', ...new Set(recipes.map(r => r.cat))];
+  if (recipes.some(r => r.fav)) cats.push('お気に入り');
+  return cats;
+}
+
+function renderTags() {
+  const row = document.getElementById('tagsRow');
+  row.innerHTML = allTags().map(t =>
+    `<span class="tag${t===activeTag?' active':''}" onclick="setTag('${t}')">${t}</span>`
+  ).join('');
+}
+
+function setTag(t) { activeTag = t; renderTags(); renderCards(); }
+
+function renderCards() {
+  const q = document.getElementById('searchInput').value.toLowerCase();
+  let list = recipes.filter(r => {
+    if (activeTag === 'お気に入り' && !r.fav) return false;
+    if (activeTag !== 'すべて' && activeTag !== 'お気に入り' && r.cat !== activeTag) return false;
+    if (q && !r.name.toLowerCase().includes(q) && !(r.memo||'').toLowerCase().includes(q)) return false;
+    return true;
+  });
+  const el = document.getElementById('recipeList');
+  if (!list.length) {
+    el.innerHTML = `<div class="empty"><i class="ti ti-chef-hat" style="font-size:32px;display:block;margin-bottom:8px;color:var(--color-text-tertiary)"></i>レシピがまだありません<br>右上の「追加」から登録してみましょう</div>`;
+    return;
+  }
+  el.innerHTML = list.map((r,i) => `
+    <div class="card">
+      <div class="card-top">
+        <span class="card-name">${esc(r.name)}</span>
+        <button class="fav-btn${r.fav?' on':''}" onclick="toggleFav(${recipes.indexOf(r)})" aria-label="お気に入り">
+          <i class="ti ti-heart${r.fav?' on':''}"></i>
+        </button>
+      </div>
+      <div class="card-tags"><span class="ctag">${esc(r.cat)}</span></div>
+      <div class="card-meta">
+        <span><i class="ti ti-calendar" aria-hidden="true" style="vertical-align:-2px;margin-right:3px"></i>${r.date}</span>
+        ${r.time?`<span><i class="ti ti-clock" aria-hidden="true" style="vertical-align:-2px;margin-right:3px"></i>${esc(r.time)}</span>`:''}
+      </div>
+      ${r.ingredients?`<div class="card-memo" style="margin-top:8px"><strong style="font-size:11px;color:var(--color-text-tertiary)">材料</strong><br>${esc(r.ingredients).replace(/\n/g,'<br>')}</div>`:''}
+      ${r.steps?`<div class="card-memo"><strong style="font-size:11px;color:var(--color-text-tertiary)">手順</strong><br>${esc(r.steps).replace(/\n/g,'<br>')}</div>`:''}
+      ${r.memo?`<div class="card-memo"><i class="ti ti-pencil" aria-hidden="true" style="vertical-align:-2px;margin-right:3px;color:#1D9E75"></i>${esc(r.memo)}</div>`:''}
+      ${r.source?`<div class="card-source"><i class="ti ti-link" aria-hidden="true" style="vertical-align:-2px;margin-right:3px"></i>${esc(r.source)}</div>`:''}
+    </div>`).join('');
+}
+
+function esc(s){ return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') }
+
+async function toggleFav(i) {
+  recipes[i].fav = !recipes[i].fav;
+  await saveToStorage();
+  renderTags();
+  renderCards();
+}
+
+function openModal() { document.getElementById('modalBg').classList.add('open'); }
+function closeModal() {
+  document.getElementById('modalBg').classList.remove('open');
+  ['f-name','f-ingredients','f-steps','f-time','f-memo','f-source','aiInput'].forEach(id => document.getElementById(id).value='');
+  document.getElementById('aiStatus').textContent='';
+  document.getElementById('f-cat').value='和食';
+}
+
+async function saveRecipe() {
+  const name = document.getElementById('f-name').value.trim();
+  if (!name) { alert('料理名を入力してください'); return; }
+  recipes.unshift({
+    name,
+    ingredients: document.getElementById('f-ingredients').value.trim(),
+    steps: document.getElementById('f-steps').value.trim(),
+    cat: document.getElementById('f-cat').value,
+    time: document.getElementById('f-time').value.trim(),
+    memo: document.getElementById('f-memo').value.trim(),
+    source: document.getElementById('f-source').value.trim(),
+    fav: false,
+    date: new Date().toLocaleDateString('ja-JP')
+  });
+  await saveToStorage();
+  renderTags();
+  renderCards();
+  closeModal();
+}
+
+async function fetchWithAI() {
+  const input = document.getElementById('aiInput').value.trim();
+  if (!input) return;
+  const btn = document.getElementById('aiFetchBtn');
+  const status = document.getElementById('aiStatus');
+  btn.disabled = true;
+  status.className = 'ai-status loading';
+  status.textContent = 'Claudeが読み取り中...';
+
+  const prompt = `以下のテキストまたはURLからレシピ情報を抽出してください。
+URLの場合はそのURLのレシピサイトの内容を想定して抽出してください。
+
+入力：
+${input}
+
+以下のJSON形式のみで返してください（他の文章は不要）：
+{
+  "name": "料理名",
+  "ingredients": "材料1\\n材料2\\n材料3",
+  "steps": "手順1\\n手順2\\n手順3",
+  "cat": "和食 or 洋食 or 中華 or スイーツ or その他",
+  "time": "調理時間（例：20分）",
+  "source": "入力されたURLまたは「テキストから」"
+}`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        messages: [{role:'user', content: prompt}]
+      })
+    });
+    const data = await res.json();
+    const text = data.content.map(c => c.text||'').join('');
+    const clean = text.replace(/```json|```/g,'').trim();
+    const parsed = JSON.parse(clean);
+    document.getElementById('f-name').value = parsed.name || '';
+    document.getElementById('f-ingredients').value = parsed.ingredients || '';
+    document.getElementById('f-steps').value = parsed.steps || '';
+    document.getElementById('f-time').value = parsed.time || '';
+    document.getElementById('f-source').value = parsed.source || input;
+    if (parsed.cat) document.getElementById('f-cat').value = parsed.cat;
+    status.className = 'ai-status';
+    status.style.color = '#1D9E75';
+    status.textContent = '読み取り完了！内容を確認して保存してください';
+  } catch(e) {
+    status.className = 'ai-status error';
+    status.textContent = '読み取りに失敗しました。テキストを手入力してください';
+  }
+  btn.disabled = false;
+}
+
+loadRecipes();
+</script>
